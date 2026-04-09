@@ -6,9 +6,15 @@ from typing import List, Tuple, Dict
 
 from git import Repo
 from langchain_text_splitters import CharacterTextSplitter
-from langchain_community.vectorstores import Chroma
-from langchain_google_vertexai import VertexAIEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_chroma import Chroma
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_core.documents import Document
+from dotenv import load_dotenv
+
+load_dotenv()
+
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
 BASE_VECTOR_DIR = "vector_store"
 
@@ -22,7 +28,11 @@ SKIP_DIRS = {".git", "__pycache__", "venv", ".venv", "node_modules"}
 # ----------------------------
 # ⭐ VERTEX AI EMBEDDINGS (768-d)
 # ----------------------------
-EMBED_MODEL = VertexAIEmbeddings(model_name="text-embedding-004")
+EMBED_MODEL = GoogleGenerativeAIEmbeddings(
+    model="models/gemini-embedding-001",
+    batch_size=32,
+    google_api_key=GOOGLE_API_KEY
+)
 
 
 def handle_remove_readonly(func, path, exc):
@@ -74,10 +84,11 @@ def chunk_file(file_path: str, repo_name: str) -> List[Document]:
         return []
 
     # ⭐ HARD SPLIT — NO CHUNK > 2000 characters ⭐
-    splitter = CharacterTextSplitter(
-        chunk_size=2000,
-        chunk_overlap=200,
-    )
+    splitter = RecursiveCharacterTextSplitter(
+    chunk_size=900,
+    chunk_overlap=180,
+    separators=["\n\n", "\n", ".", " ", ""]
+)
 
     chunks = splitter.create_documents(
         [content],
@@ -108,7 +119,6 @@ def store_chunks(vectordb: Chroma, chunks: List[Document], repo_name: str):
         chunk.metadata["chunk_id"] = f"{repo_name}_{i}"
 
     vectordb.add_documents(chunks)
-    vectordb.persist()
 
 
 def process_repo(repo_url: str) -> Dict:
