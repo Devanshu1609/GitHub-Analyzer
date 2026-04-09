@@ -25,9 +25,7 @@ VALID_EXTENSIONS = [
 
 SKIP_DIRS = {".git", "__pycache__", "venv", ".venv", "node_modules"}
 
-# ----------------------------
-# ⭐ VERTEX AI EMBEDDINGS (768-d)
-# ----------------------------
+
 EMBED_MODEL = GoogleGenerativeAIEmbeddings(
     model="models/gemini-embedding-001",
     batch_size=32,
@@ -70,9 +68,7 @@ def get_relevant_files(repo_path: str) -> List[str]:
     return collected
 
 
-# ===============================================================
-# 🔥 FINAL FIX: Safe Chunking using CharacterTextSplitter
-# ===============================================================
+
 def chunk_file(file_path: str, repo_name: str) -> List[Document]:
     try:
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
@@ -83,7 +79,6 @@ def chunk_file(file_path: str, repo_name: str) -> List[Document]:
     if not content.strip():
         return []
 
-    # ⭐ HARD SPLIT — NO CHUNK > 2000 characters ⭐
     splitter = RecursiveCharacterTextSplitter(
     chunk_size=900,
     chunk_overlap=180,
@@ -122,7 +117,6 @@ def store_chunks(vectordb: Chroma, chunks: List[Document], repo_name: str):
 
 
 def process_repo(repo_url: str) -> Dict:
-    print("\n===== Starting Repo Ingestion =====\n")
 
     repo_name, repo_path = clone_repo(repo_url)
     files = get_relevant_files(repo_path)
@@ -139,7 +133,6 @@ def process_repo(repo_url: str) -> Dict:
     vectordb = load_repo_vector_db(repo_name)
     store_chunks(vectordb, all_chunks, repo_name)
 
-    print("\n===== Repo Ingestion Completed Successfully =====\n")
 
     return {
         "repo": repo_name,
